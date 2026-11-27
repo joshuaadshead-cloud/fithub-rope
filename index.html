@@ -1,2 +1,287 @@
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxB-jJZYGSM-C-4mdXBhVPXN824UjHAFKVKfJdOrib-FK9kmYHCWd_-WMFLIhmJ-Eib-Q/exec';
-const SECRET_TOKEN    = 'MachelenRope2026!';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fit Hub — Crossrope AMP Tracker</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --green: #22c55e; --amber: #f59e0b; --red: #ef4444; --text: #f8fafc; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; }
+    .container { width: 100%; max-width: 420px; }
+    h1 { font-size: 1.35rem; text-align: center; margin-bottom: 14px; color: var(--accent); }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: #334155; color: #94a3b8; margin-bottom: 14px; }
+    .badge.connected { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+    .card { background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 14px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .big-num { font-size: 4.5rem; font-weight: 800; line-height: 1; margin: 8px 0; font-variant-numeric: tabular-nums; }
+    .label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .stat-val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    button { width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; cursor: pointer; margin-bottom: 10px; transition: opacity 0.2s; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:active:not(:disabled) { opacity: 0.8; }
+    .btn-connect { background: var(--accent); color: #082f49; }
+    .btn-start { background: var(--green); color: #052e16; }
+    .btn-pause { background: var(--amber); color: #451a03; display: none; }
+    .btn-sync { background: #818cf8; color: #1e1b4b; }
+    .btn-reset { background: #334155; color: #cbd5e1; font-size: 0.9rem; padding: 11px; }
+    .token-row { display: flex; gap: 8px; margin-top: 8px; }
+    input[type="password"] { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 0.9rem; }
+    .btn-small { width: auto; padding: 10px 14px; margin: 0; font-size: 0.85rem; background: #334155; color: #f8fafc; }
+    #status { font-size: 0.88rem; text-align: center; min-height: 22px; color: #94a3b8; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Fit Hub • Crossrope AMP</h1>
+    <div style="text-align:center;">
+      <span id="connBadge" class="badge">Handle Disconnected</span>
+    </div>
+
+    <div class="card">
+      <div class="label">Total Jumps</div>
+      <div class="big-num" id="skips">0</div>
+    </div>
+
+    <div class="grid">
+      <div class="card" style="margin:0; padding:14px 8px;">
+        <div class="label">Time</div>
+        <div class="stat-val" id="timer">00:00</div>
+      </div>
+      <div class="card" style="margin:0; padding:14px 8px;">
+        <div class="label">RPM</div>
+        <div class="stat-val" id="rpm">0</div>
+      </div>
+      <div class="card" style="margin:0; padding:14px 8px;">
+        <div class="label">Streak</div>
+        <div class="stat-val" id="streak">0</div>
+      </div>
+    </div>
+
+    <button class="btn-connect" id="connectBtn" onclick="connectHandle()">1. Connect Crossrope AMP</button>
+    <button class="btn-start" id="startBtn" onclick="startCounting()" disabled>2. Start Counting</button>
+    <button class="btn-pause" id="pauseBtn" onclick="stopCounting()">Pause Counting</button>
+    <button class="btn-sync" id="syncBtn" onclick="syncToFitHub()" disabled>3. Save Session to Fit Hub</button>
+    <button class="btn-reset" onclick="resetSession()">Reset Session</button>
+
+    <div class="card" style="padding:14px; text-align:left;">
+      <div class="label">Fit Hub Secret Token (Saved Locally)</div>
+      <div class="token-row">
+        <input type="password" id="tokenInput" placeholder="Enter your Code.gs token" />
+        <button class="btn-small" onclick="saveToken()">Save</button>
+      </div>
+    </div>
+
+    <div id="status">Turn on your AMP handle and tap Connect.</div>
+  </div>
+
+  <script>
+    // === FIT HUB CONFIGURATION ===
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxB-jJZYGSM-C-4mdXBhVPXN824UjHAFKVKfJdOrib-FK9kmYHCWd_-WMFLIhmJ-Eib-Q/exec';
+    const PLAYER_NAME     = 'Joshua';
+
+    // === CROSSROPE AMP GATT CONSTANTS ===
+    const SERVICE_UUID = '07eb19be-1e89-4ee5-99a4-1aa7d52dea6b';
+    const FILTER_UUID  = '0000af30-0000-1000-8000-00805f9b34fb';
+    const NOTIFY_UUID  = '7f5dd3d5-5fb1-4876-a725-56b75626f931';
+    const WRITE_UUID   = '8aab96c2-db98-4ae9-8f41-3896039c95a8';
+
+    const CMD_START = new Uint8Array([0x50, 0x00, 0xAF]);
+    const CMD_STOP  = new Uint8Array([0x50, 0x01, 0xAE]);
+
+    let bleDevice = null;
+    let writeChar = null;
+    let notifyChar = null;
+
+    let baseHandleSkips = null;
+    let sessionSkips = 0;
+    let currentStreak = 0;
+    let bestStreak = 0;
+    let isCounting = false;
+    let elapsedSec = 0;
+    let timerInterval = null;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = localStorage.getItem('fithub_ble_token');
+      if (saved) document.getElementById('tokenInput').value = saved;
+    });
+
+    function saveToken() {
+      const val = document.getElementById('tokenInput').value.trim();
+      localStorage.setItem('fithub_ble_token', val);
+      setStatus('Secret token saved to this browser.');
+    }
+
+    async function connectHandle() {
+      if (!navigator.bluetooth) {
+        setStatus('Web Bluetooth not supported here. Open this page in Bluefy on iPhone.');
+        return;
+      }
+
+      try {
+        setStatus('Scanning for Crossrope AMP...');
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: 'Crossrope' }, { services: [FILTER_UUID] }],
+          optionalServices: [SERVICE_UUID]
+        });
+
+        bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+
+        setStatus('Connecting to GATT server...');
+        const server = await bleDevice.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+
+        writeChar = await service.getCharacteristic(WRITE_UUID);
+        notifyChar = await service.getCharacteristic(NOTIFY_UUID);
+
+        await notifyChar.startNotifications();
+        notifyChar.addEventListener('characteristicvaluechanged', handlePacket);
+
+        document.getElementById('connBadge').textContent = 'AMP Connected';
+        document.getElementById('connBadge').classList.add('connected');
+        document.getElementById('connectBtn').textContent = 'Connected (' + (bleDevice.name || 'AMP') + ')';
+        document.getElementById('connectBtn').disabled = true;
+        document.getElementById('startBtn').disabled = false;
+        setStatus('Ready! Tap Start Counting to begin.');
+      } catch (err) {
+        setStatus('Connection failed: ' + err.message);
+      }
+    }
+
+    function onDisconnected() {
+      stopTimer();
+      isCounting = false;
+      document.getElementById('connBadge').textContent = 'Handle Disconnected';
+      document.getElementById('connBadge').classList.remove('connected');
+      document.getElementById('connectBtn').textContent = 'Reconnect Crossrope AMP';
+      document.getElementById('connectBtn').disabled = false;
+      document.getElementById('startBtn').disabled = true;
+      document.getElementById('pauseBtn').style.display = 'none';
+      setStatus('Handle disconnected.');
+    }
+
+    async function startCounting() {
+      if (!writeChar) return;
+      try {
+        await writeChar.writeValueWithoutResponse(CMD_START);
+        isCounting = true;
+        document.getElementById('startBtn').style.display = 'none';
+        document.getElementById('pauseBtn').style.display = 'block';
+        document.getElementById('syncBtn').disabled = false;
+
+        if ('wakeLock' in navigator) {
+          try { await navigator.wakeLock.request('screen'); } catch (_) {}
+        }
+
+        timerInterval = setInterval(() => {
+          elapsedSec++;
+          updateDisplay();
+        }, 1000);
+        setStatus('Counting active — start jumping!');
+      } catch (err) {
+        setStatus('Failed to start handle stream: ' + err.message);
+      }
+    }
+
+    async function stopCounting() {
+      stopTimer();
+      isCounting = false;
+      document.getElementById('pauseBtn').style.display = 'none';
+      document.getElementById('startBtn').style.display = 'block';
+      document.getElementById('startBtn').textContent = 'Resume Counting';
+      if (writeChar) {
+        try { await writeChar.writeValueWithoutResponse(CMD_STOP); } catch (_) {}
+      }
+      setStatus('Paused.');
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function handlePacket(event) {
+      const view = event.target.value;
+      if (view.byteLength < 8 || view.getUint8(0) !== 0xAC) return;
+
+      const handleTotal = view.getUint16(2, true);
+      const streak = view.getUint16(6, true);
+
+      if (baseHandleSkips === null) {
+        baseHandleSkips = handleTotal;
+      }
+
+      if (isCounting) {
+        sessionSkips = Math.max(0, handleTotal - baseHandleSkips);
+        currentStreak = streak;
+        if (streak > bestStreak) bestStreak = streak;
+        updateDisplay();
+      }
+    }
+
+    function updateDisplay() {
+      document.getElementById('skips').textContent = sessionSkips;
+      document.getElementById('streak').textContent = currentStreak;
+      const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const secs = String(elapsedSec % 60).padStart(2, '0');
+      document.getElementById('timer').textContent = `${mins}:${secs}`;
+      const rpm = elapsedSec > 0 ? Math.round((sessionSkips / elapsedSec) * 60) : 0;
+      document.getElementById('rpm').textContent = rpm;
+    }
+
+    async function resetSession() {
+      await stopCounting();
+      baseHandleSkips = null;
+      sessionSkips = 0;
+      currentStreak = 0;
+      bestStreak = 0;
+      elapsedSec = 0;
+      document.getElementById('startBtn').textContent = '2. Start Counting';
+      updateDisplay();
+      setStatus('Session reset.');
+    }
+
+    async function syncToFitHub() {
+      if (sessionSkips === 0 && elapsedSec === 0) {
+        setStatus('No jumps recorded yet.');
+        return;
+      }
+      const token = document.getElementById('tokenInput').value.trim();
+      if (!token) {
+        setStatus('Enter and save your Fit Hub Secret Token below first.');
+        return;
+      }
+      await stopCounting();
+      setStatus('Syncing to Fit Hub...');
+
+      const avgRpm = elapsedSec > 0 ? Math.round((sessionSkips / elapsedSec) * 60) : 0;
+      const payload = {
+        token: token,
+        player: PLAYER_NAME,
+        skips: sessionSkips,
+        bestStreak: bestStreak,
+        durationSec: elapsedSec,
+        avgRpm: avgRpm
+      };
+
+      try {
+        await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(payload)
+        });
+        setStatus(`Synced ${sessionSkips} jumps (${avgRpm} RPM) to Fit Hub!`);
+      } catch (err) {
+        setStatus('Sync failed: ' + err.message);
+      }
+    }
+
+    function setStatus(msg) {
+      document.getElementById('status').textContent = msg;
+    }
+  </script>
+</body>
+</html>
