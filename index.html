@@ -9,14 +9,15 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; }
     .container { width: 100%; max-width: 420px; }
-    h1 { font-size: 1.35rem; text-align: center; margin-bottom: 14px; color: var(--accent); }
+    h1 { font-size: 1.35rem; text-align: center; margin-bottom: 12px; color: var(--accent); }
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: #334155; color: #94a3b8; margin-bottom: 14px; }
     .badge.connected { background: rgba(34, 197, 94, 0.2); color: var(--green); }
     .card { background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 14px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-    .big-num { font-size: 4.5rem; font-weight: 800; line-height: 1; margin: 8px 0; font-variant-numeric: tabular-nums; }
-    .label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
+    .big-num { font-size: 4.5rem; font-weight: 800; line-height: 1; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+    .sub-rate { font-size: 0.85rem; font-weight: 600; color: #94a3b8; }
+    .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
     .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-    .stat-val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .stat-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
     button { width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; cursor: pointer; margin-bottom: 10px; transition: opacity 0.2s; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button:active:not(:disabled) { opacity: 0.8; }
@@ -29,9 +30,141 @@
     input[type="password"] { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 0.9rem; }
     .btn-small { width: auto; padding: 10px 14px; margin: 0; font-size: 0.85rem; background: #334155; color: #f8fafc; }
     #status { font-size: 0.88rem; text-align: center; min-height: 22px; color: #94a3b8; margin-top: 6px; }
+
+    /* Top-Right Corner Loading Dial */
+    .corner-loader {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 12px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(56, 189, 248, 0.25);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Full-Screen Sync Confirmation Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      animation: fadeIn 0.2s ease-out;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--card);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 20px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+    .modal-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: rgba(34, 197, 94, 0.18);
+      color: var(--green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+    }
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin: 0 0 6px;
+      color: var(--text);
+    }
+    .modal-sub {
+      font-size: 0.88rem;
+      color: #94a3b8;
+      margin: 0 0 16px;
+      line-height: 1.4;
+    }
+    .modal-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 18px;
+    }
+    .modal-stat-item strong {
+      display: block;
+      font-size: 1.25rem;
+      color: var(--accent);
+    }
+    .modal-stat-item span {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: #94a3b8;
+      letter-spacing: 0.5px;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   </style>
 </head>
 <body>
+  <!-- Top-Right Corner Loading Dial -->
+  <div id="cornerLoader" class="corner-loader">
+    <div class="spinner"></div>
+    <span>Syncing...</span>
+  </div>
+
+  <!-- Session Saved Confirmation Popup -->
+  <div id="syncModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-icon" id="modalIcon">✅</div>
+      <h2 class="modal-title" id="modalTitle">Session Saved to Fit Hub!</h2>
+      <p class="modal-sub" id="modalSub">Your skips have been logged to the Arena.</p>
+      <div class="modal-stats" id="modalStats">
+        <div class="modal-stat-item">
+          <strong id="modalSkips">0</strong>
+          <span>Total Jumps</span>
+        </div>
+        <div class="modal-stat-item">
+          <strong id="modalReps" style="color: var(--green);">+0</strong>
+          <span>Arena Reps</span>
+        </div>
+        <div class="modal-stat-item">
+          <strong id="modalTime">00:00</strong>
+          <span>Duration</span>
+        </div>
+        <div class="modal-stat-item">
+          <strong id="modalRpm" style="color: var(--amber);">0</strong>
+          <span>Avg RPM</span>
+        </div>
+      </div>
+      <button class="btn-start" onclick="closeModalAndReset()">Done &amp; Reset Counter</button>
+      <button class="btn-reset" style="margin-bottom:0;" onclick="closeModalOnly()">Keep Stats on Screen</button>
+    </div>
+  </div>
+
   <div class="container">
     <h1>Fit Hub • Crossrope AMP</h1>
     <div style="text-align:center;">
@@ -41,6 +174,7 @@
     <div class="card">
       <div class="label">Total Jumps</div>
       <div class="big-num" id="skips">0</div>
+      <div class="sub-rate">20 jumps = 1 Arena Rep</div>
     </div>
 
     <div class="grid">
@@ -53,8 +187,8 @@
         <div class="stat-val" id="rpm">0</div>
       </div>
       <div class="card" style="margin:0; padding:14px 8px;">
-        <div class="label">Streak</div>
-        <div class="stat-val" id="streak">0</div>
+        <div class="label">Arena Reps</div>
+        <div class="stat-val" id="repsEarned" style="color: var(--green);">0</div>
       </div>
     </div>
 
@@ -62,13 +196,13 @@
     <button class="btn-start" id="startBtn" onclick="startCounting()" disabled>2. Start Counting</button>
     <button class="btn-pause" id="pauseBtn" onclick="stopCounting()">Pause Counting</button>
     <button class="btn-sync" id="syncBtn" onclick="syncToFitHub()" disabled>3. Save Session to Fit Hub</button>
-    <button class="btn-reset" onclick="resetSession()">Reset Session</button>
+    <button class="btn-reset" id="resetBtn" onclick="resetSession()">Reset Session</button>
 
     <div class="card" style="padding:14px; text-align:left;">
       <div class="label">Fit Hub Secret Token (Saved Locally)</div>
       <div class="token-row">
         <input type="password" id="tokenInput" placeholder="Enter your Code.gs token" />
-        <button class="btn-small" onclick="saveToken()">Save</button>
+        <button class="btn-small" id="saveTokenBtn" onclick="saveToken()">Save</button>
       </div>
     </div>
 
@@ -76,11 +210,10 @@
   </div>
 
   <script>
-    // === FIT HUB CONFIGURATION ===
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxB-jJZYGSM-C-4mdXBhVPXN824UjHAFKVKfJdOrib-FK9kmYHCWd_-WMFLIhmJ-Eib-Q/exec';
     const PLAYER_NAME     = 'Joshua';
+    const JUMPS_PER_REP   = 20;
 
-    // === CROSSROPE AMP GATT CONSTANTS ===
     const SERVICE_UUID = '07eb19be-1e89-4ee5-99a4-1aa7d52dea6b';
     const FILTER_UUID  = '0000af30-0000-1000-8000-00805f9b34fb';
     const NOTIFY_UUID  = '7f5dd3d5-5fb1-4876-a725-56b75626f931';
@@ -95,9 +228,8 @@
 
     let baseHandleSkips = null;
     let sessionSkips = 0;
-    let currentStreak = 0;
-    let bestStreak = 0;
     let isCounting = false;
+    let isSyncing = false;
     let elapsedSec = 0;
     let timerInterval = null;
 
@@ -110,6 +242,20 @@
       const val = document.getElementById('tokenInput').value.trim();
       localStorage.setItem('fithub_ble_token', val);
       setStatus('Secret token saved to this browser.');
+    }
+
+    function setControlsLocked(locked) {
+      isSyncing = locked;
+      document.getElementById('cornerLoader').style.display = locked ? 'flex' : 'none';
+
+      const isConnected = !!(bleDevice && bleDevice.gatt && bleDevice.gatt.connected);
+      document.getElementById('connectBtn').disabled   = locked || isConnected;
+      document.getElementById('startBtn').disabled     = locked || !isConnected;
+      document.getElementById('pauseBtn').disabled     = locked;
+      document.getElementById('syncBtn').disabled      = locked || sessionSkips === 0;
+      document.getElementById('resetBtn').disabled     = locked;
+      document.getElementById('saveTokenBtn').disabled = locked;
+      document.getElementById('tokenInput').disabled   = locked;
     }
 
     async function connectHandle() {
@@ -154,14 +300,14 @@
       document.getElementById('connBadge').textContent = 'Handle Disconnected';
       document.getElementById('connBadge').classList.remove('connected');
       document.getElementById('connectBtn').textContent = 'Reconnect Crossrope AMP';
-      document.getElementById('connectBtn').disabled = false;
+      document.getElementById('connectBtn').disabled = isSyncing;
       document.getElementById('startBtn').disabled = true;
       document.getElementById('pauseBtn').style.display = 'none';
       setStatus('Handle disconnected.');
     }
 
     async function startCounting() {
-      if (!writeChar) return;
+      if (!writeChar || isSyncing) return;
       try {
         await writeChar.writeValueWithoutResponse(CMD_START);
         isCounting = true;
@@ -207,7 +353,6 @@
       if (view.byteLength < 8 || view.getUint8(0) !== 0xAC) return;
 
       const handleTotal = view.getUint16(2, true);
-      const streak = view.getUint16(6, true);
 
       if (baseHandleSkips === null) {
         baseHandleSkips = handleTotal;
@@ -215,36 +360,38 @@
 
       if (isCounting) {
         sessionSkips = Math.max(0, handleTotal - baseHandleSkips);
-        currentStreak = streak;
-        if (streak > bestStreak) bestStreak = streak;
         updateDisplay();
       }
     }
 
     function updateDisplay() {
       document.getElementById('skips').textContent = sessionSkips;
-      document.getElementById('streak').textContent = currentStreak;
+      const reps = sessionSkips > 0 ? Math.max(1, Math.floor(sessionSkips / JUMPS_PER_REP)) : 0;
+      document.getElementById('repsEarned').textContent = reps > 0 ? `+${reps}` : '0';
+
       const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
       const secs = String(elapsedSec % 60).padStart(2, '0');
       document.getElementById('timer').textContent = `${mins}:${secs}`;
+
       const rpm = elapsedSec > 0 ? Math.round((sessionSkips / elapsedSec) * 60) : 0;
       document.getElementById('rpm').textContent = rpm;
     }
 
     async function resetSession() {
+      if (isSyncing) return;
       await stopCounting();
       baseHandleSkips = null;
       sessionSkips = 0;
-      currentStreak = 0;
-      bestStreak = 0;
       elapsedSec = 0;
       document.getElementById('startBtn').textContent = '2. Start Counting';
+      document.getElementById('syncBtn').disabled = true;
       updateDisplay();
       setStatus('Session reset.');
     }
 
     async function syncToFitHub() {
-      if (sessionSkips === 0 && elapsedSec === 0) {
+      if (isSyncing) return;
+      if (sessionSkips === 0) {
         setStatus('No jumps recorded yet.');
         return;
       }
@@ -253,15 +400,24 @@
         setStatus('Enter and save your Fit Hub Secret Token below first.');
         return;
       }
+
       await stopCounting();
-      setStatus('Syncing to Fit Hub...');
+      setControlsLocked(true);
+
+      const syncBtn = document.getElementById('syncBtn');
+      const originalBtnText = syncBtn.textContent;
+      syncBtn.textContent = 'Saving to Fit Hub...';
+      setStatus('Transmitting session to Fit Hub...');
 
       const avgRpm = elapsedSec > 0 ? Math.round((sessionSkips / elapsedSec) * 60) : 0;
+      const reps = Math.max(1, Math.floor(sessionSkips / JUMPS_PER_REP));
+      const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const secs = String(elapsedSec % 60).padStart(2, '0');
+
       const payload = {
         token: token,
         player: PLAYER_NAME,
         skips: sessionSkips,
-        bestStreak: bestStreak,
         durationSec: elapsedSec,
         avgRpm: avgRpm
       };
@@ -273,10 +429,37 @@
           headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify(payload)
         });
-        setStatus(`Synced ${sessionSkips} jumps (${avgRpm} RPM) to Fit Hub!`);
+
+        setControlsLocked(false);
+        syncBtn.textContent = originalBtnText;
+        setStatus(`Synced ${sessionSkips} jumps (+${reps} Arena Reps) to Fit Hub!`);
+
+        // Populate & show confirmation popup
+        document.getElementById('modalIcon').textContent = '✅';
+        document.getElementById('modalIcon').style.background = 'rgba(34, 197, 94, 0.18)';
+        document.getElementById('modalIcon').style.color = 'var(--green)';
+        document.getElementById('modalTitle').textContent = 'Session Saved to Fit Hub!';
+        document.getElementById('modalSub').textContent = 'Your jumps and Arena reps have been sent to your ledger.';
+        document.getElementById('modalSkips').textContent = sessionSkips.toLocaleString();
+        document.getElementById('modalReps').textContent = `+${reps}`;
+        document.getElementById('modalTime').textContent = `${mins}:${secs}`;
+        document.getElementById('modalRpm').textContent = avgRpm;
+        document.getElementById('syncModal').style.display = 'flex';
       } catch (err) {
+        setControlsLocked(false);
+        syncBtn.textContent = originalBtnText;
         setStatus('Sync failed: ' + err.message);
+        alert('Sync failed: ' + err.message);
       }
+    }
+
+    async function closeModalAndReset() {
+      document.getElementById('syncModal').style.display = 'none';
+      await resetSession();
+    }
+
+    function closeModalOnly() {
+      document.getElementById('syncModal').style.display = 'none';
     }
 
     function setStatus(msg) {
