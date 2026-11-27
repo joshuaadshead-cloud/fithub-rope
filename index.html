@@ -10,11 +10,24 @@
     body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; }
     .container { width: 100%; max-width: 420px; }
     h1 { font-size: 1.35rem; text-align: center; margin-bottom: 12px; color: var(--accent); }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: #334155; color: #94a3b8; margin-bottom: 14px; }
+    .badge-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: #334155; color: #94a3b8; }
     .badge.connected { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+    .badge.batt-low { background: rgba(239, 68, 68, 0.2); color: var(--red); }
     .card { background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 14px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
     .big-num { font-size: 4.5rem; font-weight: 800; line-height: 1; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
     .sub-rate { font-size: 0.85rem; font-weight: 600; color: #94a3b8; }
+    .highscore-pill {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--amber);
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
     .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
     .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
     .stat-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
@@ -30,6 +43,31 @@
     input[type="password"] { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 0.9rem; }
     .btn-small { width: auto; padding: 10px 14px; margin: 0; font-size: 0.85rem; background: #334155; color: #f8fafc; }
     #status { font-size: 0.88rem; text-align: center; min-height: 22px; color: #94a3b8; margin-top: 6px; }
+
+    /* Offline Queue Banner */
+    .queue-banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: var(--amber);
+    }
+    .btn-retry {
+      width: auto;
+      margin: 0;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      background: var(--amber);
+      color: #451a03;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
 
     /* Top-Right Corner Loading Dial */
     .corner-loader {
@@ -94,17 +132,18 @@
       justify-content: center;
       font-size: 1.8rem;
     }
-    .modal-title {
-      font-size: 1.25rem;
+    .modal-title { font-size: 1.25rem; font-weight: 800; margin: 0 0 6px; color: var(--text); }
+    .modal-sub { font-size: 0.88rem; color: #94a3b8; margin: 0 0 16px; line-height: 1.4; }
+    .record-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: var(--amber);
+      font-size: 0.82rem;
       font-weight: 800;
-      margin: 0 0 6px;
-      color: var(--text);
-    }
-    .modal-sub {
-      font-size: 0.88rem;
-      color: #94a3b8;
-      margin: 0 0 16px;
-      line-height: 1.4;
     }
     .modal-stats {
       display: grid;
@@ -115,17 +154,8 @@
       padding: 12px;
       margin-bottom: 18px;
     }
-    .modal-stat-item strong {
-      display: block;
-      font-size: 1.25rem;
-      color: var(--accent);
-    }
-    .modal-stat-item span {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      color: #94a3b8;
-      letter-spacing: 0.5px;
-    }
+    .modal-stat-item strong { display: block; font-size: 1.25rem; color: var(--accent); }
+    .modal-stat-item span { font-size: 0.72rem; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.5px; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   </style>
 </head>
@@ -141,8 +171,9 @@
     <div class="modal-card">
       <div class="modal-icon" id="modalIcon">✅</div>
       <h2 class="modal-title" id="modalTitle">Session Saved to Fit Hub!</h2>
+      <div class="record-banner" id="modalRecordBanner">🏆 NEW PERSONAL HIGH SCORE!</div>
       <p class="modal-sub" id="modalSub">Your skips have been logged to the Arena.</p>
-      <div class="modal-stats" id="modalStats">
+      <div class="modal-stats">
         <div class="modal-stat-item">
           <strong id="modalSkips">0</strong>
           <span>Total Jumps</span>
@@ -167,14 +198,24 @@
 
   <div class="container">
     <h1>Fit Hub • Crossrope AMP</h1>
-    <div style="text-align:center;">
+    <div class="badge-row">
       <span id="connBadge" class="badge">Handle Disconnected</span>
+      <span id="battBadge" class="badge" style="display:none;">🔋 --%</span>
+    </div>
+
+    <!-- Offline Queue Banner -->
+    <div id="queueBanner" class="queue-banner">
+      <span id="queueText">1 offline session queued</span>
+      <button class="btn-retry" id="retryQueueBtn" onclick="flushOfflineQueue(true)">Sync Now</button>
     </div>
 
     <div class="card">
       <div class="label">Total Jumps</div>
       <div class="big-num" id="skips">0</div>
       <div class="sub-rate">20 jumps = 1 Arena Rep</div>
+      <div>
+        <span class="highscore-pill" id="highScoreBadge">🏆 High Score: 0 skips</span>
+      </div>
     </div>
 
     <div class="grid">
@@ -214,13 +255,19 @@
     const PLAYER_NAME     = 'Joshua';
     const JUMPS_PER_REP   = 20;
 
-    const SERVICE_UUID = '07eb19be-1e89-4ee5-99a4-1aa7d52dea6b';
-    const FILTER_UUID  = '0000af30-0000-1000-8000-00805f9b34fb';
-    const NOTIFY_UUID  = '7f5dd3d5-5fb1-4876-a725-56b75626f931';
-    const WRITE_UUID   = '8aab96c2-db98-4ae9-8f41-3896039c95a8';
+    const SERVICE_UUID      = '07eb19be-1e89-4ee5-99a4-1aa7d52dea6b';
+    const FILTER_UUID       = '0000af30-0000-1000-8000-00805f9b34fb';
+    const NOTIFY_UUID       = '7f5dd3d5-5fb1-4876-a725-56b75626f931';
+    const WRITE_UUID        = '8aab96c2-db98-4ae9-8f41-3896039c95a8';
+    const BATTERY_SERVICE   = '0000180f-0000-1000-8000-00805f9b34fb';
+    const BATTERY_CHAR      = '00002a19-0000-1000-8000-00805f9b34fb';
 
     const CMD_START = new Uint8Array([0x50, 0x00, 0xAF]);
     const CMD_STOP  = new Uint8Array([0x50, 0x01, 0xAE]);
+
+    const STORAGE_TOKEN_KEY     = 'fithub_ble_token';
+    const STORAGE_HIGHSCORE_KEY = 'fithub_ble_highscore';
+    const STORAGE_QUEUE_KEY     = 'fithub_ble_queue';
 
     let bleDevice = null;
     let writeChar = null;
@@ -230,20 +277,120 @@
     let sessionSkips = 0;
     let isCounting = false;
     let isSyncing = false;
+    let userManuallyDisconnected = false;
     let elapsedSec = 0;
     let timerInterval = null;
 
-    window.addEventListener('DOMContentLoaded', () => {
-      const saved = localStorage.getItem('fithub_ble_token');
-      if (saved) document.getElementById('tokenInput').value = saved;
+    window.addEventListener('DOMContentLoaded', async () => {
+      const savedToken = localStorage.getItem(STORAGE_TOKEN_KEY);
+      if (savedToken) document.getElementById('tokenInput').value = savedToken;
+
+      updateHighScoreUI();
+      updateQueueBanner();
+
+      // Flush any offline-queued sessions automatically when online
+      if (navigator.onLine) {
+        flushOfflineQueue(false);
+      }
+
+      // Attempt silent auto-reconnect to a previously paired Crossrope handle if supported
+      await tryAutoReconnect();
+    });
+
+    window.addEventListener('online', () => {
+      flushOfflineQueue(false);
     });
 
     function saveToken() {
       const val = document.getElementById('tokenInput').value.trim();
-      localStorage.setItem('fithub_ble_token', val);
+      localStorage.setItem(STORAGE_TOKEN_KEY, val);
       setStatus('Secret token saved to this browser.');
+      flushOfflineQueue(false);
     }
 
+    // --- HIGH SCORE PERSISTENCE ---
+    function getSavedHighScore() {
+      return parseInt(localStorage.getItem(STORAGE_HIGHSCORE_KEY) || '0', 10) || 0;
+    }
+
+    function updateHighScoreUI() {
+      const best = Math.max(getSavedHighScore(), sessionSkips);
+      document.getElementById('highScoreBadge').textContent = `🏆 High Score: ${best.toLocaleString()} skips`;
+    }
+
+    function recordHighScoreIfBeaten(skips) {
+      const prevBest = getSavedHighScore();
+      if (skips > prevBest) {
+        localStorage.setItem(STORAGE_HIGHSCORE_KEY, String(skips));
+        updateHighScoreUI();
+        return true;
+      }
+      return false;
+    }
+
+    // --- OFFLINE QUEUE MANAGEMENT ---
+    function getOfflineQueue() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_QUEUE_KEY) || '[]');
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveOfflineQueue(queue) {
+      localStorage.setItem(STORAGE_QUEUE_KEY, JSON.stringify(queue));
+      updateQueueBanner();
+    }
+
+    function updateQueueBanner() {
+      const queue = getOfflineQueue();
+      const banner = document.getElementById('queueBanner');
+      if (queue.length > 0) {
+        banner.style.display = 'flex';
+        document.getElementById('queueText').textContent =
+          `${queue.length} offline session${queue.length === 1 ? '' : 's'} queued`;
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    async function flushOfflineQueue(showFeedback) {
+      const queue = getOfflineQueue();
+      if (queue.length === 0) return;
+
+      const token = document.getElementById('tokenInput').value.trim() || localStorage.getItem(STORAGE_TOKEN_KEY);
+      if (!token) return;
+
+      const retryBtn = document.getElementById('retryQueueBtn');
+      if (retryBtn) retryBtn.disabled = true;
+
+      let remaining = [];
+      let sentCount = 0;
+
+      for (const item of queue) {
+        try {
+          item.token = token;
+          await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify(item)
+          });
+          sentCount++;
+        } catch (_) {
+          remaining.push(item);
+        }
+      }
+
+      saveOfflineQueue(remaining);
+      if (retryBtn) retryBtn.disabled = false;
+
+      if (showFeedback && sentCount > 0) {
+        setStatus(`Uploaded ${sentCount} queued session${sentCount === 1 ? '' : 's'} to Fit Hub!`);
+      }
+    }
+
+    // --- LOCK / UNLOCK CONTROLS ---
     function setControlsLocked(locked) {
       isSyncing = locked;
       document.getElementById('cornerLoader').style.display = locked ? 'flex' : 'none';
@@ -258,6 +405,22 @@
       document.getElementById('tokenInput').disabled   = locked;
     }
 
+    // --- AUTO-RECONNECT & BLUETOOTH CONNECTION ---
+    async function tryAutoReconnect() {
+      if (!navigator.bluetooth || typeof navigator.bluetooth.getDevices !== 'function') return;
+      try {
+        const devices = await navigator.bluetooth.getDevices();
+        const ampDevice = devices.find(d => (d.name || '').toLowerCase().includes('crossrope'));
+        if (ampDevice) {
+          setStatus('Found paired Crossrope AMP — reconnecting...');
+          bleDevice = ampDevice;
+          await setupGattConnection(bleDevice, false);
+        }
+      } catch (_) {
+        // Silent fallback if browser blocks background getDevices()
+      }
+    }
+
     async function connectHandle() {
       if (!navigator.bluetooth) {
         setStatus('Web Bluetooth not supported here. Open this page in Bluefy on iPhone.');
@@ -265,45 +428,122 @@
       }
 
       try {
+        userManuallyDisconnected = false;
         setStatus('Scanning for Crossrope AMP...');
         bleDevice = await navigator.bluetooth.requestDevice({
           filters: [{ namePrefix: 'Crossrope' }, { services: [FILTER_UUID] }],
-          optionalServices: [SERVICE_UUID]
+          optionalServices: [SERVICE_UUID, BATTERY_SERVICE]
         });
 
-        bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
-
-        setStatus('Connecting to GATT server...');
-        const server = await bleDevice.gatt.connect();
-        const service = await server.getPrimaryService(SERVICE_UUID);
-
-        writeChar = await service.getCharacteristic(WRITE_UUID);
-        notifyChar = await service.getCharacteristic(NOTIFY_UUID);
-
-        await notifyChar.startNotifications();
-        notifyChar.addEventListener('characteristicvaluechanged', handlePacket);
-
-        document.getElementById('connBadge').textContent = 'AMP Connected';
-        document.getElementById('connBadge').classList.add('connected');
-        document.getElementById('connectBtn').textContent = 'Connected (' + (bleDevice.name || 'AMP') + ')';
-        document.getElementById('connectBtn').disabled = true;
-        document.getElementById('startBtn').disabled = false;
-        setStatus('Ready! Tap Start Counting to begin.');
+        await setupGattConnection(bleDevice, false);
       } catch (err) {
         setStatus('Connection failed: ' + err.message);
       }
     }
 
+    async function setupGattConnection(device, isReconnect) {
+      device.removeEventListener('gattserverdisconnected', onDisconnected);
+      device.addEventListener('gattserverdisconnected', onDisconnected);
+
+      setStatus(isReconnect ? 'Reconnecting to Crossrope AMP...' : 'Connecting to GATT server...');
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+
+      writeChar = await service.getCharacteristic(WRITE_UUID);
+      notifyChar = await service.getCharacteristic(NOTIFY_UUID);
+
+      await notifyChar.startNotifications();
+      notifyChar.removeEventListener('characteristicvaluechanged', handlePacket);
+      notifyChar.addEventListener('characteristicvaluechanged', handlePacket);
+
+      // Read standard BLE Battery Service (0x180F) if exposed by the handle
+      await readBatteryLevel(server);
+
+      document.getElementById('connBadge').textContent = 'AMP Connected';
+      document.getElementById('connBadge').classList.add('connected');
+      document.getElementById('connectBtn').textContent = 'Connected (' + (device.name || 'AMP') + ')';
+      document.getElementById('connectBtn').disabled = true;
+      document.getElementById('startBtn').disabled = isSyncing;
+
+      // Resume counting automatically if connection dropped mid-workout
+      if (isReconnect && isCounting) {
+        baseHandleSkips = null; // Re-anchor baseline without losing sessionSkips
+        await writeChar.writeValueWithoutResponse(CMD_START);
+        setStatus('Reconnected! Counting resumed.');
+      } else {
+        setStatus('Ready! Tap Start Counting to begin.');
+      }
+    }
+
+    async function readBatteryLevel(server) {
+      try {
+        const battService = await server.getPrimaryService(BATTERY_SERVICE);
+        const battChar = await battService.getCharacteristic(BATTERY_CHAR);
+        const val = await battChar.readValue();
+        const pct = val.getUint8(0);
+        updateBatteryBadge(pct);
+      } catch (_) {
+        // Fallback: battery byte from 0xAC telemetry packet will populate on first swing
+      }
+    }
+
+    function updateBatteryBadge(pct) {
+      const badge = document.getElementById('battBadge');
+      if (pct === null || pct === undefined || isNaN(pct)) return;
+      badge.style.display = 'inline-flex';
+      badge.textContent = `🔋 ${pct}%`;
+      if (pct <= 20) {
+        badge.classList.add('batt-low');
+      } else {
+        badge.classList.remove('batt-low');
+      }
+    }
+
     function onDisconnected() {
+      const wasCounting = isCounting;
       stopTimer();
-      isCounting = false;
       document.getElementById('connBadge').textContent = 'Handle Disconnected';
       document.getElementById('connBadge').classList.remove('connected');
       document.getElementById('connectBtn').textContent = 'Reconnect Crossrope AMP';
       document.getElementById('connectBtn').disabled = isSyncing;
       document.getElementById('startBtn').disabled = true;
       document.getElementById('pauseBtn').style.display = 'none';
-      setStatus('Handle disconnected.');
+
+      // Auto-retry GATT reconnect up to 3 times if handle slept/dropped unexpectedly
+      if (!userManuallyDisconnected && bleDevice) {
+        attemptGattAutoRecovery(wasCounting, 1);
+      } else {
+        isCounting = false;
+        setStatus('Handle disconnected.');
+      }
+    }
+
+    async function attemptGattAutoRecovery(wasCounting, attempt) {
+      if (attempt > 3 || userManuallyDisconnected || (bleDevice && bleDevice.gatt.connected)) {
+        if (!bleDevice || !bleDevice.gatt.connected) {
+          isCounting = false;
+          setStatus('Handle disconnected. Tap Reconnect when awake.');
+        }
+        return;
+      }
+
+      setStatus(`Connection lost — auto-reconnecting (${attempt}/3)...`);
+      await new Promise(r => setTimeout(r, 1500));
+
+      try {
+        isCounting = wasCounting;
+        await setupGattConnection(bleDevice, true);
+        if (wasCounting && !timerInterval) {
+          timerInterval = setInterval(() => {
+            elapsedSec++;
+            updateDisplay();
+          }, 1000);
+          document.getElementById('startBtn').style.display = 'none';
+          document.getElementById('pauseBtn').style.display = 'block';
+        }
+      } catch (_) {
+        attemptGattAutoRecovery(wasCounting, attempt + 1);
+      }
     }
 
     async function startCounting() {
@@ -319,10 +559,12 @@
           try { await navigator.wakeLock.request('screen'); } catch (_) {}
         }
 
-        timerInterval = setInterval(() => {
-          elapsedSec++;
-          updateDisplay();
-        }, 1000);
+        if (!timerInterval) {
+          timerInterval = setInterval(() => {
+            elapsedSec++;
+            updateDisplay();
+          }, 1000);
+        }
         setStatus('Counting active — start jumping!');
       } catch (err) {
         setStatus('Failed to start handle stream: ' + err.message);
@@ -335,7 +577,7 @@
       document.getElementById('pauseBtn').style.display = 'none';
       document.getElementById('startBtn').style.display = 'block';
       document.getElementById('startBtn').textContent = 'Resume Counting';
-      if (writeChar) {
+      if (writeChar && bleDevice && bleDevice.gatt.connected) {
         try { await writeChar.writeValueWithoutResponse(CMD_STOP); } catch (_) {}
       }
       setStatus('Paused.');
@@ -348,18 +590,30 @@
       }
     }
 
+    // Track cumulative skips across auto-reconnects if handle resets its internal counter
+    let priorSegmentSkips = 0;
+
     function handlePacket(event) {
       const view = event.target.value;
       if (view.byteLength < 8 || view.getUint8(0) !== 0xAC) return;
 
       const handleTotal = view.getUint16(2, true);
 
+      // Byte 10 in 0xAC packets carries battery/status telemetry if standard 0x180F wasn't read
+      if (view.byteLength >= 11 && document.getElementById('battBadge').style.display === 'none') {
+        const rawBatt = view.getUint8(10);
+        if (rawBatt > 0 && rawBatt <= 100) {
+          updateBatteryBadge(rawBatt);
+        }
+      }
+
       if (baseHandleSkips === null) {
         baseHandleSkips = handleTotal;
       }
 
       if (isCounting) {
-        sessionSkips = Math.max(0, handleTotal - baseHandleSkips);
+        const segmentSkips = Math.max(0, handleTotal - baseHandleSkips);
+        sessionSkips = priorSegmentSkips + segmentSkips;
         updateDisplay();
       }
     }
@@ -375,12 +629,15 @@
 
       const rpm = elapsedSec > 0 ? Math.round((sessionSkips / elapsedSec) * 60) : 0;
       document.getElementById('rpm').textContent = rpm;
+
+      updateHighScoreUI();
     }
 
     async function resetSession() {
       if (isSyncing) return;
       await stopCounting();
       baseHandleSkips = null;
+      priorSegmentSkips = 0;
       sessionSkips = 0;
       elapsedSec = 0;
       document.getElementById('startBtn').textContent = '2. Start Counting';
@@ -413,8 +670,10 @@
       const reps = Math.max(1, Math.floor(sessionSkips / JUMPS_PER_REP));
       const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
       const secs = String(elapsedSec % 60).padStart(2, '0');
+      const isNewRecord = recordHighScoreIfBeaten(sessionSkips);
 
       const payload = {
+        id: 'amp_' + Date.now(),
         token: token,
         player: PLAYER_NAME,
         skips: sessionSkips,
@@ -422,6 +681,12 @@
         avgRpm: avgRpm
       };
 
+      // Queue locally first so data is never lost if connection drops
+      const queue = getOfflineQueue();
+      queue.push(payload);
+      saveOfflineQueue(queue);
+
+      let syncedLive = false;
       try {
         await fetch(APPS_SCRIPT_URL, {
           method: 'POST',
@@ -429,28 +694,40 @@
           headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify(payload)
         });
+        // Remove from offline queue on successful transmission
+        saveOfflineQueue(getOfflineQueue().filter(q => q.id !== payload.id));
+        syncedLive = true;
+      } catch (_) {
+        syncedLive = false;
+      }
 
-        setControlsLocked(false);
-        syncBtn.textContent = originalBtnText;
-        setStatus(`Synced ${sessionSkips} jumps (+${reps} Arena Reps) to Fit Hub!`);
+      setControlsLocked(false);
+      syncBtn.textContent = originalBtnText;
 
-        // Populate & show confirmation popup
+      // Populate & display confirmation modal
+      document.getElementById('modalRecordBanner').style.display = isNewRecord ? 'inline-block' : 'none';
+      document.getElementById('modalSkips').textContent = sessionSkips.toLocaleString();
+      document.getElementById('modalReps').textContent = `+${reps}`;
+      document.getElementById('modalTime').textContent = `${mins}:${secs}`;
+      document.getElementById('modalRpm').textContent = avgRpm;
+
+      if (syncedLive) {
         document.getElementById('modalIcon').textContent = '✅';
         document.getElementById('modalIcon').style.background = 'rgba(34, 197, 94, 0.18)';
         document.getElementById('modalIcon').style.color = 'var(--green)';
         document.getElementById('modalTitle').textContent = 'Session Saved to Fit Hub!';
-        document.getElementById('modalSub').textContent = 'Your jumps and Arena reps have been sent to your ledger.';
-        document.getElementById('modalSkips').textContent = sessionSkips.toLocaleString();
-        document.getElementById('modalReps').textContent = `+${reps}`;
-        document.getElementById('modalTime').textContent = `${mins}:${secs}`;
-        document.getElementById('modalRpm').textContent = avgRpm;
-        document.getElementById('syncModal').style.display = 'flex';
-      } catch (err) {
-        setControlsLocked(false);
-        syncBtn.textContent = originalBtnText;
-        setStatus('Sync failed: ' + err.message);
-        alert('Sync failed: ' + err.message);
+        document.getElementById('modalSub').textContent = 'Your jumps and Arena reps have been logged.';
+        setStatus(`Synced ${sessionSkips} jumps (+${reps} Arena Reps) to Fit Hub!`);
+      } else {
+        document.getElementById('modalIcon').textContent = '📥';
+        document.getElementById('modalIcon').style.background = 'rgba(245, 158, 11, 0.18)';
+        document.getElementById('modalIcon').style.color = 'var(--amber)';
+        document.getElementById('modalTitle').textContent = 'Saved to Offline Queue';
+        document.getElementById('modalSub').textContent = 'No internet right now — your session is safely stored and will auto-sync when back online.';
+        setStatus('Offline — session queued for automatic upload.');
       }
+
+      document.getElementById('syncModal').style.display = 'flex';
     }
 
     async function closeModalAndReset() {
