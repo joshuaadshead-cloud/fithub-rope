@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Fit Hub — Crossrope AMP Tracker</title>
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --green: #22c55e; --amber: #f59e0b; --red: #ef4444; --text: #f8fafc; }
+    :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --green: #22c55e; --amber: #f59e0b; --red: #ef4444; --indigo: #818cf8; --text: #f8fafc; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; }
     .container { width: 100%; max-width: 420px; }
@@ -36,8 +36,8 @@
     button:active:not(:disabled) { opacity: 0.8; }
     .btn-connect { background: var(--accent); color: #082f49; }
     .btn-start { background: var(--green); color: #052e16; }
-    .btn-pause { background: var(--amber); color: #451a03; display: none; }
-    .btn-sync { background: #818cf8; color: #1e1b4b; }
+    .btn-stop-save { background: var(--indigo); color: #1e1b4b; display: none; }
+    .btn-pause { background: var(--amber); color: #451a03; display: none; font-size: 0.95rem; padding: 12px; }
     .btn-reset { background: #334155; color: #cbd5e1; font-size: 0.9rem; padding: 11px; }
     .token-row { display: flex; gap: 8px; margin-top: 8px; }
     input[type="password"] { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 0.9rem; }
@@ -163,7 +163,7 @@
   <!-- Top-Right Corner Loading Dial -->
   <div id="cornerLoader" class="corner-loader">
     <div class="spinner"></div>
-    <span>Syncing...</span>
+    <span>Saving...</span>
   </div>
 
   <!-- Session Saved Confirmation Popup -->
@@ -235,8 +235,8 @@
 
     <button class="btn-connect" id="connectBtn" onclick="connectHandle()">1. Connect Crossrope AMP</button>
     <button class="btn-start" id="startBtn" onclick="startCounting()" disabled>2. Start Counting</button>
-    <button class="btn-pause" id="pauseBtn" onclick="stopCounting()">Pause Counting</button>
-    <button class="btn-sync" id="syncBtn" onclick="syncToFitHub()" disabled>3. Save Session to Fit Hub</button>
+    <button class="btn-stop-save" id="stopSaveBtn" onclick="stopAndSaveSession()">Stop &amp; Save Session</button>
+    <button class="btn-pause" id="pauseBtn" onclick="pauseCounting()">Pause (Breather)</button>
     <button class="btn-reset" id="resetBtn" onclick="resetSession()">Reset Session</button>
 
     <div class="card" style="padding:14px; text-align:left;">
@@ -273,8 +273,9 @@
     let writeChar = null;
     let notifyChar = null;
 
-    let baseHandleSkips = null;
+    let lastRawCount = null;
     let sessionSkips = 0;
+    let sessionAlreadySaved = false;
     let isCounting = false;
     let isSyncing = false;
     let userManuallyDisconnected = false;
@@ -288,12 +289,10 @@
       updateHighScoreUI();
       updateQueueBanner();
 
-      // Flush any offline-queued sessions automatically when online
       if (navigator.onLine) {
         flushOfflineQueue(false);
       }
 
-      // Attempt silent auto-reconnect to a previously paired Crossrope handle if supported
       await tryAutoReconnect();
     });
 
@@ -398,8 +397,8 @@
       const isConnected = !!(bleDevice && bleDevice.gatt && bleDevice.gatt.connected);
       document.getElementById('connectBtn').disabled   = locked || isConnected;
       document.getElementById('startBtn').disabled     = locked || !isConnected;
+      document.getElementById('stopSaveBtn').disabled  = locked;
       document.getElementById('pauseBtn').disabled     = locked;
-      document.getElementById('syncBtn').disabled      = locked || sessionSkips === 0;
       document.getElementById('resetBtn').disabled     = locked;
       document.getElementById('saveTokenBtn').disabled = locked;
       document.getElementById('tokenInput').disabled   = locked;
@@ -416,9 +415,7 @@
           bleDevice = ampDevice;
           await setupGattConnection(bleDevice, false);
         }
-      } catch (_) {
-        // Silent fallback if browser blocks background getDevices()
-      }
+      } catch (_) {}
     }
 
     async function connectHandle() {
@@ -456,7 +453,6 @@
       notifyChar.removeEventListener('characteristicvaluechanged', handlePacket);
       notifyChar.addEventListener('characteristicvaluechanged', handlePacket);
 
-      // Read standard BLE Battery Service (0x180F) if exposed by the handle
       await readBatteryLevel(server);
 
       document.getElementById('connBadge').textContent = 'AMP Connected';
@@ -465,9 +461,8 @@
       document.getElementById('connectBtn').disabled = true;
       document.getElementById('startBtn').disabled = isSyncing;
 
-      // Resume counting automatically if connection dropped mid-workout
       if (isReconnect && isCounting) {
-        baseHandleSkips = null; // Re-anchor baseline without losing sessionSkips
+        lastRawCount = null;
         await writeChar.writeValueWithoutResponse(CMD_START);
         setStatus('Reconnected! Counting resumed.');
       } else {
@@ -482,9 +477,7 @@
         const val = await battChar.readValue();
         const pct = val.getUint8(0);
         updateBatteryBadge(pct);
-      } catch (_) {
-        // Fallback: battery byte from 0xAC telemetry packet will populate on first swing
-      }
+      } catch (_) {}
     }
 
     function updateBatteryBadge(pct) {
@@ -509,7 +502,6 @@
       document.getElementById('startBtn').disabled = true;
       document.getElementById('pauseBtn').style.display = 'none';
 
-      // Auto-retry GATT reconnect up to 3 times if handle slept/dropped unexpectedly
       if (!userManuallyDisconnected && bleDevice) {
         attemptGattAutoRecovery(wasCounting, 1);
       } else {
@@ -539,6 +531,7 @@
             updateDisplay();
           }, 1000);
           document.getElementById('startBtn').style.display = 'none';
+          document.getElementById('stopSaveBtn').style.display = 'block';
           document.getElementById('pauseBtn').style.display = 'block';
         }
       } catch (_) {
@@ -548,12 +541,22 @@
 
     async function startCounting() {
       if (!writeChar || isSyncing) return;
+
+      // If starting again after a saved session that was kept on screen, start fresh
+      if (sessionAlreadySaved) {
+        lastRawCount = null;
+        sessionSkips = 0;
+        elapsedSec = 0;
+        sessionAlreadySaved = false;
+        updateDisplay();
+      }
+
       try {
         await writeChar.writeValueWithoutResponse(CMD_START);
         isCounting = true;
         document.getElementById('startBtn').style.display = 'none';
+        document.getElementById('stopSaveBtn').style.display = 'block';
         document.getElementById('pauseBtn').style.display = 'block';
-        document.getElementById('syncBtn').disabled = false;
 
         if ('wakeLock' in navigator) {
           try { await navigator.wakeLock.request('screen'); } catch (_) {}
@@ -571,16 +574,46 @@
       }
     }
 
-    async function stopCounting() {
+    async function haltHandleStream() {
       stopTimer();
       isCounting = false;
-      document.getElementById('pauseBtn').style.display = 'none';
-      document.getElementById('startBtn').style.display = 'block';
-      document.getElementById('startBtn').textContent = 'Resume Counting';
       if (writeChar && bleDevice && bleDevice.gatt.connected) {
         try { await writeChar.writeValueWithoutResponse(CMD_STOP); } catch (_) {}
       }
-      setStatus('Paused.');
+    }
+
+    async function pauseCounting() {
+      if (isSyncing) return;
+      await haltHandleStream();
+      document.getElementById('pauseBtn').style.display = 'none';
+      document.getElementById('startBtn').style.display = 'block';
+      document.getElementById('startBtn').textContent = 'Resume Counting';
+      document.getElementById('stopSaveBtn').style.display = sessionSkips > 0 ? 'block' : 'none';
+      setStatus('Paused — resume or tap Stop & Save Session.');
+    }
+
+    async function stopAndSaveSession() {
+      if (isSyncing) return;
+      await haltHandleStream();
+
+      document.getElementById('pauseBtn').style.display = 'none';
+      document.getElementById('stopSaveBtn').style.display = 'none';
+      document.getElementById('startBtn').style.display = 'block';
+      document.getElementById('startBtn').textContent = '2. Start Counting';
+
+      if (sessionSkips === 0) {
+        elapsedSec = 0;
+        updateDisplay();
+        setStatus('Session stopped (0 jumps recorded).');
+        return;
+      }
+
+      if (sessionAlreadySaved) {
+        setStatus('This session is already saved to Fit Hub.');
+        return;
+      }
+
+      await syncToFitHub();
     }
 
     function stopTimer() {
@@ -590,16 +623,13 @@
       }
     }
 
-    // Track cumulative skips across auto-reconnects if handle resets its internal counter
-    let priorSegmentSkips = 0;
-
+    // --- 8-BIT ROLLOVER-SAFE PACKET PARSER ---
     function handlePacket(event) {
       const view = event.target.value;
       if (view.byteLength < 8 || view.getUint8(0) !== 0xAC) return;
 
-      const handleTotal = view.getUint16(2, true);
+      const rawCount = view.getUint8(2);
 
-      // Byte 10 in 0xAC packets carries battery/status telemetry if standard 0x180F wasn't read
       if (view.byteLength >= 11 && document.getElementById('battBadge').style.display === 'none') {
         const rawBatt = view.getUint8(10);
         if (rawBatt > 0 && rawBatt <= 100) {
@@ -607,15 +637,26 @@
         }
       }
 
-      if (baseHandleSkips === null) {
-        baseHandleSkips = handleTotal;
+      if (lastRawCount === null) {
+        lastRawCount = rawCount;
+        return;
       }
 
       if (isCounting) {
-        const segmentSkips = Math.max(0, handleTotal - baseHandleSkips);
-        sessionSkips = priorSegmentSkips + segmentSkips;
-        updateDisplay();
+        let delta = 0;
+        if (rawCount >= lastRawCount) {
+          delta = rawCount - lastRawCount;
+        } else {
+          delta = (256 - lastRawCount) + rawCount;
+        }
+
+        if (delta > 0 && delta < 50) {
+          sessionSkips += delta;
+          updateDisplay();
+        }
       }
+
+      lastRawCount = rawCount;
     }
 
     function updateDisplay() {
@@ -635,36 +676,29 @@
 
     async function resetSession() {
       if (isSyncing) return;
-      await stopCounting();
-      baseHandleSkips = null;
-      priorSegmentSkips = 0;
+      await haltHandleStream();
+      lastRawCount = null;
       sessionSkips = 0;
+      sessionAlreadySaved = false;
       elapsedSec = 0;
+      document.getElementById('pauseBtn').style.display = 'none';
+      document.getElementById('stopSaveBtn').style.display = 'none';
+      document.getElementById('startBtn').style.display = 'block';
       document.getElementById('startBtn').textContent = '2. Start Counting';
-      document.getElementById('syncBtn').disabled = true;
       updateDisplay();
       setStatus('Session reset.');
     }
 
     async function syncToFitHub() {
-      if (isSyncing) return;
-      if (sessionSkips === 0) {
-        setStatus('No jumps recorded yet.');
-        return;
-      }
       const token = document.getElementById('tokenInput').value.trim();
       if (!token) {
-        setStatus('Enter and save your Fit Hub Secret Token below first.');
+        document.getElementById('stopSaveBtn').style.display = 'block';
+        setStatus('Enter and save your Fit Hub Secret Token below first, then tap Stop & Save.');
         return;
       }
 
-      await stopCounting();
       setControlsLocked(true);
-
-      const syncBtn = document.getElementById('syncBtn');
-      const originalBtnText = syncBtn.textContent;
-      syncBtn.textContent = 'Saving to Fit Hub...';
-      setStatus('Transmitting session to Fit Hub...');
+      setStatus('Auto-saving session to Fit Hub...');
 
       const avgRpm = elapsedSec > 0 ? Math.round((sessionSkips / elapsedSec) * 60) : 0;
       const reps = Math.max(1, Math.floor(sessionSkips / JUMPS_PER_REP));
@@ -681,7 +715,6 @@
         avgRpm: avgRpm
       };
 
-      // Queue locally first so data is never lost if connection drops
       const queue = getOfflineQueue();
       queue.push(payload);
       saveOfflineQueue(queue);
@@ -694,17 +727,15 @@
           headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify(payload)
         });
-        // Remove from offline queue on successful transmission
         saveOfflineQueue(getOfflineQueue().filter(q => q.id !== payload.id));
         syncedLive = true;
       } catch (_) {
         syncedLive = false;
       }
 
+      sessionAlreadySaved = true;
       setControlsLocked(false);
-      syncBtn.textContent = originalBtnText;
 
-      // Populate & display confirmation modal
       document.getElementById('modalRecordBanner').style.display = isNewRecord ? 'inline-block' : 'none';
       document.getElementById('modalSkips').textContent = sessionSkips.toLocaleString();
       document.getElementById('modalReps').textContent = `+${reps}`;
@@ -717,7 +748,7 @@
         document.getElementById('modalIcon').style.color = 'var(--green)';
         document.getElementById('modalTitle').textContent = 'Session Saved to Fit Hub!';
         document.getElementById('modalSub').textContent = 'Your jumps and Arena reps have been logged.';
-        setStatus(`Synced ${sessionSkips} jumps (+${reps} Arena Reps) to Fit Hub!`);
+        setStatus(`Saved ${sessionSkips} jumps (+${reps} Arena Reps) to Fit Hub!`);
       } else {
         document.getElementById('modalIcon').textContent = '📥';
         document.getElementById('modalIcon').style.background = 'rgba(245, 158, 11, 0.18)';
