@@ -11,33 +11,72 @@
     .container { width: 100%; max-width: 420px; }
     h1 { font-size: 1.35rem; text-align: center; margin-bottom: 12px; color: var(--accent); }
     .badge-row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: #334155; color: #94a3b8; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: #334155; color: #94a3b8; }
     .badge.connected { background: rgba(34, 197, 94, 0.2); color: var(--green); }
     .badge.batt-low { background: rgba(239, 68, 68, 0.2); color: var(--red); }
     .card { background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 14px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-    .big-num { font-size: 4.5rem; font-weight: 800; line-height: 1; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
-    .sub-rate { font-size: 0.85rem; font-weight: 600; color: #94a3b8; }
+
+    /* Pre-Workout Hero Start Overlay Card */
+    .start-hero-card {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 20px;
+      padding: 26px 20px;
+      margin-bottom: 14px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .btn-hero-start {
+      width: 100%;
+      padding: 28px 20px;
+      margin: 16px 0 12px;
+      border: none;
+      border-radius: 18px;
+      background: var(--green);
+      color: #052e16;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.3);
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    .btn-hero-start:disabled {
+      background: #334155;
+      color: #64748b;
+      box-shadow: none;
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .btn-hero-start:active:not(:disabled) { transform: scale(0.98); opacity: 0.9; }
+
+    /* Active Workout Primary Dual-Hero Grid (Jumps + Larger Time) */
+    .primary-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .jumps-num { font-size: 3.4rem; font-weight: 800; line-height: 1.05; margin: 6px 0 2px; font-variant-numeric: tabular-nums; color: var(--text); }
+    .time-num { font-size: 2.55rem; font-weight: 800; line-height: 1.15; margin: 10px 0 4px; font-variant-numeric: tabular-nums; color: var(--accent); }
+    .secondary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .stat-val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+    .sub-rate { font-size: 0.78rem; font-weight: 600; color: #94a3b8; }
     .highscore-pill {
       display: inline-block;
-      margin-top: 10px;
-      padding: 4px 12px;
+      padding: 5px 13px;
       border-radius: 999px;
       background: rgba(245, 158, 11, 0.14);
       border: 1px solid rgba(245, 158, 11, 0.35);
       color: var(--amber);
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 700;
     }
-    .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-    .stat-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
+
     button { width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; cursor: pointer; margin-bottom: 10px; transition: opacity 0.2s; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     button:active:not(:disabled) { opacity: 0.8; }
     .btn-connect { background: var(--accent); color: #082f49; }
     .btn-start { background: var(--green); color: #052e16; }
-    .btn-stop-save { background: var(--indigo); color: #1e1b4b; display: none; }
-    .btn-pause { background: var(--amber); color: #451a03; display: none; font-size: 0.95rem; padding: 12px; }
+    .btn-stop-save { background: var(--indigo); color: #1e1b4b; }
+    .btn-pause { background: var(--amber); color: #451a03; font-size: 0.95rem; padding: 12px; }
     .btn-reset { background: #334155; color: #cbd5e1; font-size: 0.9rem; padding: 11px; }
     .token-row { display: flex; gap: 8px; margin-top: 8px; }
     input[type="password"] { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 0.9rem; }
@@ -191,7 +230,7 @@
           <span>Avg RPM</span>
         </div>
       </div>
-      <button class="btn-start" onclick="closeModalAndReset()">Done &amp; Reset Counter</button>
+      <button class="btn-start" onclick="closeModalAndReset()">Done &amp; Return to Start</button>
       <button class="btn-reset" style="margin-bottom:0;" onclick="closeModalOnly()">Keep Stats on Screen</button>
     </div>
   </div>
@@ -209,35 +248,56 @@
       <button class="btn-retry" id="retryQueueBtn" onclick="flushOfflineQueue(true)">Sync Now</button>
     </div>
 
-    <div class="card">
-      <div class="label">Total Jumps</div>
-      <div class="big-num" id="skips">0</div>
-      <div class="sub-rate">20 jumps = 1 Arena Rep</div>
-      <div>
-        <span class="highscore-pill" id="highScoreBadge">🏆 High Score: 0 skips</span>
+    <!-- ========================================== -->
+    <!-- STAGE 1: PRE-WORKOUT HERO OVERLAY          -->
+    <!-- ========================================== -->
+    <div id="preWorkoutStage">
+      <div class="start-hero-card">
+        <div class="label">Ready to Jump</div>
+        <button class="btn-hero-start" id="heroStartBtn" onclick="startCounting()" disabled>
+          ▶ Start Counting
+        </button>
+        <div>
+          <span class="highscore-pill" id="highScoreBadge">🏆 High Score: 0 skips</span>
+        </div>
       </div>
+
+      <button class="btn-connect" id="connectBtn" onclick="connectHandle()">Connect Crossrope AMP</button>
     </div>
 
-    <div class="grid">
-      <div class="card" style="margin:0; padding:14px 8px;">
-        <div class="label">Time</div>
-        <div class="stat-val" id="timer">00:00</div>
+    <!-- ========================================== -->
+    <!-- STAGE 2: LIVE WORKOUT DASHBOARD            -->
+    <!-- ========================================== -->
+    <div id="activeWorkoutStage" style="display:none;">
+      <div class="primary-grid">
+        <div class="card" style="margin:0; padding:16px 10px;">
+          <div class="label">Total Jumps</div>
+          <div class="jumps-num" id="skips">0</div>
+          <div class="sub-rate">20 = 1 Rep</div>
+        </div>
+        <div class="card" style="margin:0; padding:16px 10px;">
+          <div class="label">Time</div>
+          <div class="time-num" id="timer">00:00</div>
+          <div class="sub-rate" id="activeHighScore">Best: 0</div>
+        </div>
       </div>
-      <div class="card" style="margin:0; padding:14px 8px;">
-        <div class="label">RPM</div>
-        <div class="stat-val" id="rpm">0</div>
-      </div>
-      <div class="card" style="margin:0; padding:14px 8px;">
-        <div class="label">Arena Reps</div>
-        <div class="stat-val" id="repsEarned" style="color: var(--green);">0</div>
-      </div>
-    </div>
 
-    <button class="btn-connect" id="connectBtn" onclick="connectHandle()">1. Connect Crossrope AMP</button>
-    <button class="btn-start" id="startBtn" onclick="startCounting()" disabled>2. Start Counting</button>
-    <button class="btn-stop-save" id="stopSaveBtn" onclick="stopAndSaveSession()">Stop &amp; Save Session</button>
-    <button class="btn-pause" id="pauseBtn" onclick="pauseCounting()">Pause (Breather)</button>
-    <button class="btn-reset" id="resetBtn" onclick="resetSession()">Reset Session</button>
+      <div class="secondary-grid">
+        <div class="card" style="margin:0; padding:12px 8px;">
+          <div class="label">RPM</div>
+          <div class="stat-val" id="rpm">0</div>
+        </div>
+        <div class="card" style="margin:0; padding:12px 8px;">
+          <div class="label">Arena Reps</div>
+          <div class="stat-val" id="repsEarned" style="color: var(--green);">0</div>
+        </div>
+      </div>
+
+      <button class="btn-start" id="resumeBtn" onclick="startCounting()" style="display:none;">Resume Counting</button>
+      <button class="btn-stop-save" id="stopSaveBtn" onclick="stopAndSaveSession()">Stop &amp; Save Session</button>
+      <button class="btn-pause" id="pauseBtn" onclick="pauseCounting()">Pause (Breather)</button>
+      <button class="btn-reset" id="resetBtn" onclick="resetSession()">Cancel / Reset Session</button>
+    </div>
 
     <div class="card" style="padding:14px; text-align:left;">
       <div class="label">Fit Hub Secret Token (Saved Locally)</div>
@@ -264,6 +324,7 @@
 
     const CMD_START = new Uint8Array([0x50, 0x00, 0xAF]);
     const CMD_STOP  = new Uint8Array([0x50, 0x01, 0xAE]);
+    const CMD_PING  = new Uint8Array([0xB5]);
 
     const STORAGE_TOKEN_KEY     = 'fithub_ble_token';
     const STORAGE_HIGHSCORE_KEY = 'fithub_ble_highscore';
@@ -276,6 +337,7 @@
     let lastRawCount = null;
     let sessionSkips = 0;
     let sessionAlreadySaved = false;
+    let hasStartedSession = false;
     let isCounting = false;
     let isSyncing = false;
     let userManuallyDisconnected = false;
@@ -300,6 +362,12 @@
       flushOfflineQueue(false);
     });
 
+    function setWorkoutView(active) {
+      hasStartedSession = active;
+      document.getElementById('preWorkoutStage').style.display    = active ? 'none' : 'block';
+      document.getElementById('activeWorkoutStage').style.display = active ? 'block' : 'none';
+    }
+
     function saveToken() {
       const val = document.getElementById('tokenInput').value.trim();
       localStorage.setItem(STORAGE_TOKEN_KEY, val);
@@ -315,6 +383,7 @@
     function updateHighScoreUI() {
       const best = Math.max(getSavedHighScore(), sessionSkips);
       document.getElementById('highScoreBadge').textContent = `🏆 High Score: ${best.toLocaleString()} skips`;
+      document.getElementById('activeHighScore').textContent = `Best: ${best.toLocaleString()}`;
     }
 
     function recordHighScoreIfBeaten(skips) {
@@ -396,7 +465,8 @@
 
       const isConnected = !!(bleDevice && bleDevice.gatt && bleDevice.gatt.connected);
       document.getElementById('connectBtn').disabled   = locked || isConnected;
-      document.getElementById('startBtn').disabled     = locked || !isConnected;
+      document.getElementById('heroStartBtn').disabled = locked || !isConnected;
+      document.getElementById('resumeBtn').disabled    = locked || !isConnected;
       document.getElementById('stopSaveBtn').disabled  = locked;
       document.getElementById('pauseBtn').disabled     = locked;
       document.getElementById('resetBtn').disabled     = locked;
@@ -453,31 +523,55 @@
       notifyChar.removeEventListener('characteristicvaluechanged', handlePacket);
       notifyChar.addEventListener('characteristicvaluechanged', handlePacket);
 
-      await readBatteryLevel(server);
-
       document.getElementById('connBadge').textContent = 'AMP Connected';
       document.getElementById('connBadge').classList.add('connected');
       document.getElementById('connectBtn').textContent = 'Connected (' + (device.name || 'AMP') + ')';
       document.getElementById('connectBtn').disabled = true;
-      document.getElementById('startBtn').disabled = isSyncing;
+      document.getElementById('heroStartBtn').disabled = isSyncing;
+      document.getElementById('resumeBtn').disabled = isSyncing;
+
+      // Immediately probe battery on connect (0x180F, then 0xB5 ping, then silent 0xAC pulse)
+      await fetchInitialBattery(server);
 
       if (isReconnect && isCounting) {
         lastRawCount = null;
         await writeChar.writeValueWithoutResponse(CMD_START);
         setStatus('Reconnected! Counting resumed.');
       } else {
-        setStatus('Ready! Tap Start Counting to begin.');
+        setStatus('Connected! Tap Start Counting when ready.');
       }
     }
 
-    async function readBatteryLevel(server) {
+    async function fetchInitialBattery(server) {
+      // 1. Try standard BLE Battery Service (0x180F)
       try {
         const battService = await server.getPrimaryService(BATTERY_SERVICE);
         const battChar = await battService.getCharacteristic(BATTERY_CHAR);
         const val = await battChar.readValue();
         const pct = val.getUint8(0);
-        updateBatteryBadge(pct);
+        if (pct > 0 && pct <= 100) {
+          updateBatteryBadge(pct);
+          return;
+        }
       } catch (_) {}
+
+      // 2. Send Crossrope 0xB5 ping command to trigger a status notification
+      if (writeChar) {
+        try { await writeChar.writeValueWithoutResponse(CMD_PING); } catch (_) {}
+      }
+
+      await new Promise(r => setTimeout(r, 350));
+
+      // 3. If handle hasn't emitted Byte 10 yet, send a silent START -> STOP pulse while isCounting is false
+      if (document.getElementById('battBadge').style.display === 'none' && writeChar && !isCounting) {
+        try {
+          await writeChar.writeValueWithoutResponse(CMD_START);
+          await new Promise(r => setTimeout(r, 250));
+          if (!isCounting) {
+            await writeChar.writeValueWithoutResponse(CMD_STOP);
+          }
+        } catch (_) {}
+      }
     }
 
     function updateBatteryBadge(pct) {
@@ -499,8 +593,8 @@
       document.getElementById('connBadge').classList.remove('connected');
       document.getElementById('connectBtn').textContent = 'Reconnect Crossrope AMP';
       document.getElementById('connectBtn').disabled = isSyncing;
-      document.getElementById('startBtn').disabled = true;
-      document.getElementById('pauseBtn').style.display = 'none';
+      document.getElementById('heroStartBtn').disabled = true;
+      document.getElementById('resumeBtn').disabled = true;
 
       if (!userManuallyDisconnected && bleDevice) {
         attemptGattAutoRecovery(wasCounting, 1);
@@ -530,7 +624,7 @@
             elapsedSec++;
             updateDisplay();
           }, 1000);
-          document.getElementById('startBtn').style.display = 'none';
+          document.getElementById('resumeBtn').style.display = 'none';
           document.getElementById('stopSaveBtn').style.display = 'block';
           document.getElementById('pauseBtn').style.display = 'block';
         }
@@ -542,7 +636,6 @@
     async function startCounting() {
       if (!writeChar || isSyncing) return;
 
-      // If starting again after a saved session that was kept on screen, start fresh
       if (sessionAlreadySaved) {
         lastRawCount = null;
         sessionSkips = 0;
@@ -554,7 +647,9 @@
       try {
         await writeChar.writeValueWithoutResponse(CMD_START);
         isCounting = true;
-        document.getElementById('startBtn').style.display = 'none';
+        setWorkoutView(true);
+
+        document.getElementById('resumeBtn').style.display = 'none';
         document.getElementById('stopSaveBtn').style.display = 'block';
         document.getElementById('pauseBtn').style.display = 'block';
 
@@ -586,9 +681,8 @@
       if (isSyncing) return;
       await haltHandleStream();
       document.getElementById('pauseBtn').style.display = 'none';
-      document.getElementById('startBtn').style.display = 'block';
-      document.getElementById('startBtn').textContent = 'Resume Counting';
-      document.getElementById('stopSaveBtn').style.display = sessionSkips > 0 ? 'block' : 'none';
+      document.getElementById('resumeBtn').style.display = 'block';
+      document.getElementById('stopSaveBtn').style.display = 'block';
       setStatus('Paused — resume or tap Stop & Save Session.');
     }
 
@@ -597,13 +691,12 @@
       await haltHandleStream();
 
       document.getElementById('pauseBtn').style.display = 'none';
-      document.getElementById('stopSaveBtn').style.display = 'none';
-      document.getElementById('startBtn').style.display = 'block';
-      document.getElementById('startBtn').textContent = '2. Start Counting';
+      document.getElementById('resumeBtn').style.display = 'none';
 
       if (sessionSkips === 0) {
         elapsedSec = 0;
         updateDisplay();
+        setWorkoutView(false);
         setStatus('Session stopped (0 jumps recorded).');
         return;
       }
@@ -630,7 +723,8 @@
 
       const rawCount = view.getUint8(2);
 
-      if (view.byteLength >= 11 && document.getElementById('battBadge').style.display === 'none') {
+      // Update battery badge from Byte 10 whenever a valid percentage is present
+      if (view.byteLength >= 11) {
         const rawBatt = view.getUint8(10);
         if (rawBatt > 0 && rawBatt <= 100) {
           updateBatteryBadge(rawBatt);
@@ -681,18 +775,15 @@
       sessionSkips = 0;
       sessionAlreadySaved = false;
       elapsedSec = 0;
-      document.getElementById('pauseBtn').style.display = 'none';
-      document.getElementById('stopSaveBtn').style.display = 'none';
-      document.getElementById('startBtn').style.display = 'block';
-      document.getElementById('startBtn').textContent = '2. Start Counting';
       updateDisplay();
-      setStatus('Session reset.');
+      setWorkoutView(false);
+      setStatus('Ready! Tap Start Counting when ready.');
     }
 
     async function syncToFitHub() {
       const token = document.getElementById('tokenInput').value.trim();
       if (!token) {
-        document.getElementById('stopSaveBtn').style.display = 'block';
+        document.getElementById('resumeBtn').style.display = 'block';
         setStatus('Enter and save your Fit Hub Secret Token below first, then tap Stop & Save.');
         return;
       }
@@ -735,6 +826,9 @@
 
       sessionAlreadySaved = true;
       setControlsLocked(false);
+      document.getElementById('stopSaveBtn').style.display = 'none';
+      document.getElementById('resumeBtn').style.display = 'block';
+      document.getElementById('resumeBtn').textContent = 'Start New Session';
 
       document.getElementById('modalRecordBanner').style.display = isNewRecord ? 'inline-block' : 'none';
       document.getElementById('modalSkips').textContent = sessionSkips.toLocaleString();
