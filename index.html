@@ -14,7 +14,7 @@
     .badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: #334155; color: #94a3b8; }
     .badge.connected { background: rgba(34, 197, 94, 0.2); color: var(--green); }
     .badge.batt-low { background: rgba(239, 68, 68, 0.2); color: var(--red); }
-    .card { background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 14px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+    .card { background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 16px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
 
     /* Pre-Workout Hero Start Overlay Card */
     .start-hero-card {
@@ -22,7 +22,7 @@
       border: 1px solid rgba(56, 189, 248, 0.28);
       border-radius: 20px;
       padding: 26px 20px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       text-align: center;
       box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     }
@@ -54,7 +54,7 @@
     .primary-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin-bottom: 10px; }
     .jumps-num { font-size: 3.4rem; font-weight: 800; line-height: 1.05; margin: 6px 0 2px; font-variant-numeric: tabular-nums; color: var(--text); }
     .time-num { font-size: 2.55rem; font-weight: 800; line-height: 1.15; margin: 10px 0 4px; font-variant-numeric: tabular-nums; color: var(--accent); }
-    .secondary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .secondary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
     .stat-val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
 
     .sub-rate { font-size: 0.78rem; font-weight: 600; color: #94a3b8; }
@@ -70,17 +70,42 @@
     }
     .label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
 
-    button { width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 1.05rem; font-weight: 700; cursor: pointer; margin-bottom: 10px; transition: opacity 0.2s; }
+    /* Thick, High-Clearance Buttons */
+    button {
+      width: 100%;
+      padding: 20px 16px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 18px;
+      transition: transform 0.1s, opacity 0.2s;
+    }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button:active:not(:disabled) { opacity: 0.8; }
+    button:active:not(:disabled) { transform: scale(0.99); opacity: 0.85; }
     .btn-connect { background: var(--accent); color: #082f49; }
     .btn-start { background: var(--green); color: #052e16; }
+    .btn-pause { background: var(--amber); color: #451a03; }
     .btn-stop-save { background: var(--indigo); color: #1e1b4b; }
-    .btn-pause { background: var(--amber); color: #451a03; font-size: 0.95rem; padding: 12px; }
-    .btn-reset { background: #334155; color: #cbd5e1; font-size: 0.9rem; padding: 11px; }
+
+    /* Isolated Cancel / Reset Zone */
+    .danger-zone {
+      margin-top: 12px;
+      padding-top: 20px;
+      border-top: 1px dashed #334155;
+    }
+    .btn-reset {
+      background: #334155;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
     .token-row { display: flex; gap: 8px; margin-top: 8px; }
-    input[type="password"] { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 0.9rem; }
-    .btn-small { width: auto; padding: 10px 14px; margin: 0; font-size: 0.85rem; background: #334155; color: #f8fafc; }
+    input[type="password"] { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: var(--text); font-size: 0.95rem; }
+    .btn-small { width: auto; padding: 12px 16px; margin: 0; font-size: 0.9rem; background: #334155; color: #f8fafc; border-radius: 10px; }
     #status { font-size: 0.88rem; text-align: center; min-height: 22px; color: #94a3b8; margin-top: 6px; }
 
     /* Offline Queue Banner */
@@ -293,10 +318,13 @@
         </div>
       </div>
 
-      <button class="btn-start" id="resumeBtn" onclick="startCounting()" style="display:none;">Resume Counting</button>
-      <button class="btn-stop-save" id="stopSaveBtn" onclick="stopAndSaveSession()">Stop &amp; Save Session</button>
-      <button class="btn-pause" id="pauseBtn" onclick="pauseCounting()">Pause (Breather)</button>
-      <button class="btn-reset" id="resetBtn" onclick="resetSession()">Cancel / Reset Session</button>
+      <button class="btn-pause" id="pauseBtn" onclick="pauseCounting()">⏸️ Pause (Breather)</button>
+      <button class="btn-start" id="resumeBtn" onclick="startCounting()" style="display:none;">▶ Resume Counting</button>
+      <button class="btn-stop-save" id="stopSaveBtn" onclick="stopAndSaveSession()">⏹️ Stop &amp; Save Session</button>
+
+      <div class="danger-zone">
+        <button class="btn-reset" id="resetBtn" onclick="resetSession()">🗑️ Cancel / Reset Session</button>
+      </div>
     </div>
 
     <div class="card" style="padding:14px; text-align:left;">
@@ -530,7 +558,6 @@
       document.getElementById('heroStartBtn').disabled = isSyncing;
       document.getElementById('resumeBtn').disabled = isSyncing;
 
-      // Immediately probe battery on connect (0x180F, then 0xB5 ping, then silent 0xAC pulse)
       await fetchInitialBattery(server);
 
       if (isReconnect && isCounting) {
@@ -543,7 +570,6 @@
     }
 
     async function fetchInitialBattery(server) {
-      // 1. Try standard BLE Battery Service (0x180F)
       try {
         const battService = await server.getPrimaryService(BATTERY_SERVICE);
         const battChar = await battService.getCharacteristic(BATTERY_CHAR);
@@ -555,14 +581,12 @@
         }
       } catch (_) {}
 
-      // 2. Send Crossrope 0xB5 ping command to trigger a status notification
       if (writeChar) {
         try { await writeChar.writeValueWithoutResponse(CMD_PING); } catch (_) {}
       }
 
       await new Promise(r => setTimeout(r, 350));
 
-      // 3. If handle hasn't emitted Byte 10 yet, send a silent START -> STOP pulse while isCounting is false
       if (document.getElementById('battBadge').style.display === 'none' && writeChar && !isCounting) {
         try {
           await writeChar.writeValueWithoutResponse(CMD_START);
@@ -650,8 +674,8 @@
         setWorkoutView(true);
 
         document.getElementById('resumeBtn').style.display = 'none';
-        document.getElementById('stopSaveBtn').style.display = 'block';
         document.getElementById('pauseBtn').style.display = 'block';
+        document.getElementById('stopSaveBtn').style.display = 'block';
 
         if ('wakeLock' in navigator) {
           try { await navigator.wakeLock.request('screen'); } catch (_) {}
@@ -682,6 +706,7 @@
       await haltHandleStream();
       document.getElementById('pauseBtn').style.display = 'none';
       document.getElementById('resumeBtn').style.display = 'block';
+      document.getElementById('resumeBtn').textContent = '▶ Resume Counting';
       document.getElementById('stopSaveBtn').style.display = 'block';
       setStatus('Paused — resume or tap Stop & Save Session.');
     }
@@ -723,7 +748,6 @@
 
       const rawCount = view.getUint8(2);
 
-      // Update battery badge from Byte 10 whenever a valid percentage is present
       if (view.byteLength >= 11) {
         const rawBatt = view.getUint8(10);
         if (rawBatt > 0 && rawBatt <= 100) {
@@ -770,6 +794,14 @@
 
     async function resetSession() {
       if (isSyncing) return;
+
+      // Guard against accidental taps if unsaved jumps are present
+      if (sessionSkips > 0 && !sessionAlreadySaved) {
+        if (!confirm(`Discard ${sessionSkips} unsaved jumps and cancel this session?`)) {
+          return;
+        }
+      }
+
       await haltHandleStream();
       lastRawCount = null;
       sessionSkips = 0;
@@ -828,7 +860,7 @@
       setControlsLocked(false);
       document.getElementById('stopSaveBtn').style.display = 'none';
       document.getElementById('resumeBtn').style.display = 'block';
-      document.getElementById('resumeBtn').textContent = 'Start New Session';
+      document.getElementById('resumeBtn').textContent = '▶ Start New Session';
 
       document.getElementById('modalRecordBanner').style.display = isNewRecord ? 'inline-block' : 'none';
       document.getElementById('modalSkips').textContent = sessionSkips.toLocaleString();
