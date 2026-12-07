@@ -741,11 +741,21 @@
       }
     }
 
-    // --- 8-BIT ROLLOVER-SAFE PACKET PARSER ---
+// --- TEMPORARY BUTTON-PACKET DIAGNOSTIC ---
     function handlePacket(event) {
       const view = event.target.value;
-      if (view.byteLength < 8 || view.getUint8(0) !== 0xAC) return;
+      if (view.byteLength < 1) return;
 
+      // Log any non-jump packet (like button presses) to the status bar
+      if (view.getUint8(0) !== 0xAC) {
+        const hexBytes = Array.from(new Uint8Array(view.buffer))
+          .map(b => b.toString(16).padStart(2, '0').toUpperCase())
+          .join(' ');
+        setStatus(`Handle Event Packet: ${hexBytes}`);
+        return;
+      }
+
+      if (view.byteLength < 8) return;
       const rawCount = view.getUint8(2);
 
       if (view.byteLength >= 11) {
@@ -761,12 +771,9 @@
       }
 
       if (isCounting) {
-        let delta = 0;
-        if (rawCount >= lastRawCount) {
-          delta = rawCount - lastRawCount;
-        } else {
-          delta = (256 - lastRawCount) + rawCount;
-        }
+        let delta = rawCount >= lastRawCount
+          ? rawCount - lastRawCount
+          : (256 - lastRawCount) + rawCount;
 
         if (delta > 0 && delta < 50) {
           sessionSkips += delta;
