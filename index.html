@@ -49,6 +49,11 @@
       cursor: not-allowed;
     }
     .btn-hero-start:active:not(:disabled) { transform: scale(0.98); opacity: 0.9; }
+    .hero-hint {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-bottom: 12px;
+    }
 
     /* Active Workout Primary Dual-Hero Grid (Jumps + Larger Time) */
     .primary-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin-bottom: 10px; }
@@ -282,6 +287,7 @@
         <button class="btn-hero-start" id="heroStartBtn" onclick="startCounting()" disabled>
           ▶ Start Counting
         </button>
+        <div class="hero-hint" id="heroHint">Connect handle, then tap above or press rope button</div>
         <div>
           <span class="highscore-pill" id="highScoreBadge">🏆 High Score: 0 skips</span>
         </div>
@@ -352,7 +358,6 @@
 
     const CMD_START = new Uint8Array([0x50, 0x00, 0xAF]);
     const CMD_STOP  = new Uint8Array([0x50, 0x01, 0xAE]);
-    const CMD_PING  = new Uint8Array([0xB5]);
 
     const STORAGE_TOKEN_KEY     = 'fithub_ble_token';
     const STORAGE_HIGHSCORE_KEY = 'fithub_ble_highscore';
@@ -363,6 +368,7 @@
     let notifyChar = null;
 
     let lastRawCount = null;
+    let lastButtonPressMs = 0;
     let sessionSkips = 0;
     let sessionAlreadySaved = false;
     let hasStartedSession = false;
@@ -536,6 +542,14 @@
       }
     }
 
+    async function armHandleStream() {
+      if (writeChar && bleDevice && bleDevice.gatt.connected) {
+        try {
+          await writeChar.writeValueWithoutResponse(CMD_START);
+        } catch (_) {}
+      }
+    }
+
     async function setupGattConnection(device, isReconnect) {
       device.removeEventListener('gattserverdisconnected', onDisconnected);
       device.addEventListener('gattserverdisconnected', onDisconnected);
@@ -557,44 +571,25 @@
       document.getElementById('connectBtn').disabled = true;
       document.getElementById('heroStartBtn').disabled = isSyncing;
       document.getElementById('resumeBtn').disabled = isSyncing;
+      document.getElementById('heroHint').textContent = 'Tap Start above or press the rope button once';
 
-      await fetchInitialBattery(server);
-
-      if (isReconnect && isCounting) {
-        lastRawCount = null;
-        await writeChar.writeValueWithoutResponse(CMD_START);
-        setStatus('Reconnected! Counting resumed.');
-      } else {
-        setStatus('Connected! Tap Start Counting when ready.');
-      }
-    }
-
-    async function fetchInitialBattery(server) {
+      // Read standard BLE Battery Service if exposed
       try {
         const battService = await server.getPrimaryService(BATTERY_SERVICE);
         const battChar = await battService.getCharacteristic(BATTERY_CHAR);
         const val = await battChar.readValue();
         const pct = val.getUint8(0);
-        if (pct > 0 && pct <= 100) {
-          updateBatteryBadge(pct);
-          return;
-        }
+        if (pct > 0 && pct <= 100) updateBatteryBadge(pct);
       } catch (_) {}
 
-      if (writeChar) {
-        try { await writeChar.writeValueWithoutResponse(CMD_PING); } catch (_) {}
-      }
+      // Arm handle stream immediately so Byte 10 battery & AB 51 03 button presses work right away
+      lastRawCount = null;
+      await armHandleStream();
 
-      await new Promise(r => setTimeout(r, 350));
-
-      if (document.getElementById('battBadge').style.display === 'none' && writeChar && !isCounting) {
-        try {
-          await writeChar.writeValueWithoutResponse(CMD_START);
-          await new Promise(r => setTimeout(r, 250));
-          if (!isCounting) {
-            await writeChar.writeValueWithoutResponse(CMD_STOP);
-          }
-        } catch (_) {}
+      if (isReconnect && isCounting) {
+        setStatus('Reconnected! Counting resumed.');
+      } else {
+        setStatus('Connected! Tap Start or press the handle button once.');
       }
     }
 
@@ -657,7 +652,24 @@
       }
     }
 
-    async function startCounting() {
+    // --- HANDLE BUTTON SMART START / PAUSE TOGGLE (AB 51 03) ---
+    function handleRopeButtonPress() {
+      const now = Date.now();
+      if (now - lastButtonPressMs < 600) return; // Debounce physical switch
+      lastButtonPressMs = now;
+
+      // Ignore hardware button while saving or while confirmation popup is open
+      const modalVisible = document.getElementById('syncModal').style.display === 'flex';
+      if (isSyncing || modalVisible) return;
+
+      if (isCounting) {
+        pauseCounting(true);
+      } else {
+        startCounting(true);
+      }
+    }
+
+    async function startCounting(fromRopeButton = false) {
       if (!writeChar || isSyncing) return;
 
       if (sessionAlreadySaved) {
@@ -669,7 +681,7 @@
       }
 
       try {
-        await writeChar.writeValueWithoutResponse(CMD_START);
+        await armHandleStream();
         isCounting = true;
         setWorkoutView(true);
 
@@ -687,13 +699,25 @@
             updateDisplay();
           }, 1000);
         }
-        setStatus('Counting active — start jumping!');
+        setStatus(fromRopeButton ? 'Started via handle button — start jumping!' : 'Counting active — start jumping!');
       } catch (err) {
         setStatus('Failed to start handle stream: ' + err.message);
       }
     }
 
-    async function haltHandleStream() {
+    async function pauseCounting(fromRopeButton = false) {
+      if (isSyncing) return;
+      stopTimer();
+      isCounting = false;
+      // Keep handle stream armed in standby so pressing AB 51 03 again resumes immediately
+      document.getElementById('pauseBtn').style.display = 'none';
+      document.getElementById('resumeBtn').style.display = 'block';
+      document.getElementById('resumeBtn').textContent = '▶ Resume Counting';
+      document.getElementById('stopSaveBtn').style.display = 'block';
+      setStatus(fromRopeButton ? 'Paused via handle button — press button again to resume.' : 'Paused — resume or tap Stop & Save Session.');
+    }
+
+    async function stopHandleStream() {
       stopTimer();
       isCounting = false;
       if (writeChar && bleDevice && bleDevice.gatt.connected) {
@@ -701,19 +725,9 @@
       }
     }
 
-    async function pauseCounting() {
-      if (isSyncing) return;
-      await haltHandleStream();
-      document.getElementById('pauseBtn').style.display = 'none';
-      document.getElementById('resumeBtn').style.display = 'block';
-      document.getElementById('resumeBtn').textContent = '▶ Resume Counting';
-      document.getElementById('stopSaveBtn').style.display = 'block';
-      setStatus('Paused — resume or tap Stop & Save Session.');
-    }
-
     async function stopAndSaveSession() {
       if (isSyncing) return;
-      await haltHandleStream();
+      await stopHandleStream();
 
       document.getElementById('pauseBtn').style.display = 'none';
       document.getElementById('resumeBtn').style.display = 'none';
@@ -722,6 +736,7 @@
         elapsedSec = 0;
         updateDisplay();
         setWorkoutView(false);
+        await armHandleStream();
         setStatus('Session stopped (0 jumps recorded).');
         return;
       }
@@ -741,21 +756,24 @@
       }
     }
 
-// --- TEMPORARY BUTTON-PACKET DIAGNOSTIC ---
+    // --- BLE PACKET PARSER (JUMPS 0xAC + HANDLE BUTTON AB 51 03) ---
     function handlePacket(event) {
       const view = event.target.value;
       if (view.byteLength < 1) return;
 
-      // Log any non-jump packet (like button presses) to the status bar
-      if (view.getUint8(0) !== 0xAC) {
-        const hexBytes = Array.from(new Uint8Array(view.buffer))
-          .map(b => b.toString(16).padStart(2, '0').toUpperCase())
-          .join(' ');
-        setStatus(`Handle Event Packet: ${hexBytes}`);
+      const header = view.getUint8(0);
+
+      // Hardware button press packet: AB 51 03
+      if (header === 0xAB) {
+        if (view.byteLength >= 3 && view.getUint8(1) === 0x51 && view.getUint8(2) === 0x03) {
+          handleRopeButtonPress();
+        }
         return;
       }
 
-      if (view.byteLength < 8) return;
+      // Jump & battery telemetry packet: 0xAC
+      if (header !== 0xAC || view.byteLength < 8) return;
+
       const rawCount = view.getUint8(2);
 
       if (view.byteLength >= 11) {
@@ -802,21 +820,24 @@
     async function resetSession() {
       if (isSyncing) return;
 
-      // Guard against accidental taps if unsaved jumps are present
       if (sessionSkips > 0 && !sessionAlreadySaved) {
         if (!confirm(`Discard ${sessionSkips} unsaved jumps and cancel this session?`)) {
           return;
         }
       }
 
-      await haltHandleStream();
+      stopTimer();
+      isCounting = false;
       lastRawCount = null;
       sessionSkips = 0;
       sessionAlreadySaved = false;
       elapsedSec = 0;
       updateDisplay();
       setWorkoutView(false);
-      setStatus('Ready! Tap Start Counting when ready.');
+
+      // Keep handle armed in standby so the button press starts the next session
+      await armHandleStream();
+      setStatus('Ready! Tap Start or press the handle button once.');
     }
 
     async function syncToFitHub() {
